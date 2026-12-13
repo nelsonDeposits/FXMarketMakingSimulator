@@ -1,0 +1,17 @@
+# Dossiers de compilation
+build/
+cmake-build-debug/
+cmake-build-release/
+
+# Fichiers exécutables
+*.exe
+*.out
+*.o
+*.obj
+
+# Fichiers temporaires
+*.log
+
+# Fichiers système
+.DS_Store
+Thumbs.db
