@@ -61,7 +61,7 @@ with $Z_t \sim \mathcal{N}(0,1)$.
 The time between two consecutive order arrivals follows an exponential distribution with intensity $\lambda$:
 
 $$
-\Delta T_i \sim \operatorname{Exp}(\lambda)
+\Delta T_i \sim\text{Exp}(\lambda)
 $$
 
 Each order has an arrival time, a direction (buy or sell) and a quantity expressed in euros.
