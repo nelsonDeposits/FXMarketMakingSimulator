@@ -20,10 +20,15 @@ double BrownianMotion::SimulateSpot(const double t) {
     double Z = normalDistribution(generator);
     return initialSpot * std::exp((drift - 0.5 * volatility * volatility) * t + volatility * std::sqrt(t) * Z);
 }
-std::vector<double> BrownianMotion::SimulatePath(const double T, const int numberSteps)
-{
-    if (T <= 0.0 || numberSteps <= 0)
-        throw std::invalid_argument("T et numberSteps doivent être strictement positifs");
+
+std::vector<double> BrownianMotion::SimulatePath(const double T) {
+
+    if (T <= 0.0)
+        throw std::invalid_argument("T doit être strictement positif");
+
+
+    const int numberSteps = std::max(1, static_cast<int>(10*T));
+
 
     const double dt = T / numberSteps;
     std::vector<double> prices;

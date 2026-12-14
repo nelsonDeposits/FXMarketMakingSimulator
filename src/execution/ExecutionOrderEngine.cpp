@@ -6,8 +6,8 @@
 
 Trade ExecutionOrderEngine::ExecuteOrder(const Order &order, const Quote quote) {
     if (order.direction == OrderDirection::BUY) {
-        return Trade(OrderDirection::SELL, order.quantity, quote.ask);
+        return Trade(quote.date, OrderDirection::SELL, order.quantity, quote.ask);
         //the trade is an executed order by the MM and an order is from a client.
     }
-    return Trade(OrderDirection::BUY, order.quantity, quote.bid);
+    return Trade(quote.date, OrderDirection::BUY, order.quantity, quote.bid);
 }

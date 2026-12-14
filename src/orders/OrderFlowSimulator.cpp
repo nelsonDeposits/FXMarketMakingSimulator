@@ -27,9 +27,13 @@ std::vector<Order> OrderFlowSimulator::SimulateOrderFlow(const CurrencyPair curr
         date = date + exponentialDistribution(generator);
         if (date > T)
             break;
-        const OrderDirection direction = bernoulliDistribution(generator) ? OrderDirection::BUY : OrderDirection::SELL;
-        const double quantity = uniformRealDistribution(generator);
-        orders.push_back(Order(date, direction, quantity,currency_pair));
+
+        if (date > T/2) {
+            const OrderDirection direction = bernoulliDistribution(generator) ? OrderDirection::BUY : OrderDirection::SELL;
+            const double quantity = uniformRealDistribution(generator);
+            orders.push_back(Order(date, direction, quantity,currency_pair));
+        }
+
     }
 
     return orders;

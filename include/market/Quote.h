@@ -6,6 +6,7 @@
 #define FXMARKETMAKINGSIMULATOR_QUOTE_H
 
 struct Quote {
+    double date;
     double ask;
     double bid;
 };

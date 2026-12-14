@@ -1,25 +1,53 @@
 //
 // Created by noslen on 13/12/2026.
 //
+
 #include "../../include/simulation/MarketSimulator.h"
 
+#include <stdexcept>
 
-Amount MarketSimulator::RunSimulation(BrownianMotion brownianMotion,
-        OrderFlowSimulator orderFlowSimulator,
+#include "../../include/analytics/VolatilityEstimator.h"
+
+std::vector<double> MarketSimulator::GetPriceHistoryUntil( const std::vector<double>& pricePath, double date, double dt) {
+        if (pricePath.empty())
+                throw std::invalid_argument("La trajectoire est vide");
+
+        if (dt <= 0.0 || date < 0.0)
+                throw std::invalid_argument("Date ou dt invalide");
+
+        const std::size_t lastIndex = std::min(
+            static_cast<std::size_t>(std::floor(date / dt + 1e-10)),
+            pricePath.size() - 1
+        );
+
+        return std::vector<double>(pricePath.begin(),pricePath.begin() + lastIndex + 1);
+}
+
+
+SimulationResult MarketSimulator::RunSimulation(const std::vector<double>& prices,
+        const std::vector<Order>& orders,
+        MarketMaker marketMaker,
         Inventory inventory,
-        CurrencyPair pair,
-        double T,
-        double spread){
+        const double T){
 
-        std::vector<Order> orders = orderFlowSimulator.SimulateOrderFlow(pair);
+        const int numberSteps = std::max(1, static_cast<int>(10 * T));
+        const double dt = T / numberSteps;
+        double averageSpread = 0.0;
+        int numberOfTrades = 0.0;
 
-        for (Order order : orders) {
-                double marketPrice = brownianMotion.SimulateSpot(order.arrivalDate);
-                Quote quote = MarketMaker::GetQuote(spread, marketPrice);
+        for ( Order order : orders) {
+                const double orderDate = order.arrivalDate;
+                const std::vector<double> observedPrices = GetPriceHistoryUntil(prices, order.arrivalDate, dt);
+                const double marketPrice = observedPrices.back();
+                const Quote quote = marketMaker.GetQuote(orderDate, marketPrice, VolatilityEstimator::ComputeEWMAVolatility(observedPrices));
+                averageSpread += quote.ask - quote.bid;
                 Trade trade = ExecutionOrderEngine::ExecuteOrder(order, quote);
+                numberOfTrades++;
                 inventory.UpdateInventory(trade);
         }
-        Amount pnl = PnLCalculator::CalculatePnL(inventory, brownianMotion.SimulateSpot(T)); //le pnl est calculé en T
 
-        return pnl;
+        Amount pnl = PnLCalculator::CalculatePnL(inventory, prices.back()); //le pnl est calculé en T
+        SimulationResult result(pnl, averageSpread/numberOfTrades, numberOfTrades);
+
+        return result;
 }

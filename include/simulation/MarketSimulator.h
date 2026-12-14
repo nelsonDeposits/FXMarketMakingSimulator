@@ -5,6 +5,7 @@
 #ifndef FXMARKETMAKINGSIMULATOR_MARKETSIMULATOR_H
 #define FXMARKETMAKINGSIMULATOR_MARKETSIMULATOR_H
 
+#include "SimulationResult.h"
 #include "market/BrownianMotion.h"
 #include "orders/OrderFlowSimulator.h"
 #include "execution/MarketMaker.h"
@@ -14,15 +15,19 @@
 #include "market/CurrencyPair.h"
 
 class MarketSimulator {
-
+private:
+    static std::vector<double> GetPriceHistoryUntil(
+        const std::vector<double>& pricePath,
+        double date,
+        double dt
+    );
 public:
 
-    static Amount RunSimulation(BrownianMotion brownianMotion,
-        OrderFlowSimulator orderFlowSimulator,
-        Inventory inventory,
-        CurrencyPair pair,
-        double T,
-        double spread
+    static SimulationResult RunSimulation(const std::vector<double> &prices,
+                                          const std::vector<Order> &orders,
+                                          MarketMaker marketMaker,
+                                          Inventory inventory,
+                                          double T
     );
 };
 

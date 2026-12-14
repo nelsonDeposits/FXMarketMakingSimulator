@@ -21,7 +21,7 @@ public:
     BrownianMotion(double spot, double mu, double sigma, unsigned int seed);
 
     double SimulateSpot(double t);
-    std::vector<double> SimulatePath(double maturity, int numberSteps);
+    std::vector<double> SimulatePath(double maturity);
 
 
 };

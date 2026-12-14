@@ -4,6 +4,13 @@
 
 #include "../../include/execution/MarketMaker.h"
 
-Quote MarketMaker::GetQuote(const double spread, const double fxPrice) {
-    return Quote(fxPrice + 0.5*spread, fxPrice - 0.5*spread);
+MarketMaker::MarketMaker(const SpreadStrategy& strategy): spreadStrategy(strategy) {}
+
+Quote MarketMaker::GetQuote(double date, double fxPrice, double volatility) {
+    double spread = spreadStrategy.ComputeSpread(volatility);
+
+    double bid = fxPrice - spread / 2.0;
+    double ask = fxPrice + spread / 2.0;
+
+    return Quote(date, ask, bid);
 }

@@ -6,10 +6,17 @@
 #define FXMARKETMAKINGSIMULATOR_MARKETMAKER_H
 
 #include "../market/Quote.h"
+#include "spread_strategy/SpreadStrategy.h"
 
 class MarketMaker {
-    public:
-        static Quote GetQuote(double spread, double fxPrice);
+
+private:
+    const SpreadStrategy& spreadStrategy;
+
+public:
+    explicit MarketMaker(const SpreadStrategy& strategy);
+
+    Quote GetQuote(double date, double fxPrice, double volatility);
 };
 
 #endif //FXMARKETMAKINGSIMULATOR_MARKETMAKER_H

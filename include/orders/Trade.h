@@ -7,6 +7,7 @@
 #include "Order.h"
 
 struct Trade {
+    double date;
     OrderDirection direction;
     double quantity;
     double executedPrice;
