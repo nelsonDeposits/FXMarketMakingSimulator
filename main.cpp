@@ -34,12 +34,20 @@ int main() {
     DynamicSpreadStrategy dynamicSpreadStrategy(0.0002,0.0020,0.5);
 
 
-    MarketMaker marketMakerFixedSpread(fixedSpreadStrategy);
-    MarketMaker marketMakerDynamicSpread(dynamicSpreadStrategy);
+    MarketMaker marketMakerFixedSpread(fixedSpreadStrategy, 0.0);
+    MarketMaker marketMakerDynamicSpread(dynamicSpreadStrategy, 0.0);
+    MarketMaker marketMakerDynamicSpread_V3_1(dynamicSpreadStrategy, 0.001);
+    MarketMaker marketMakerDynamicSpread_V3_2(dynamicSpreadStrategy, 0.01);
+    MarketMaker marketMakerDynamicSpread_V3_3(dynamicSpreadStrategy, 0.1);
+    MarketMaker marketMakerDynamicSpread_V3_4(dynamicSpreadStrategy, 1);
 
 
     SimulationResult resultFixedSpread = MarketSimulator::RunSimulation(prices, orders, marketMakerFixedSpread, inventory, T);
     SimulationResult resultDynamicSpread = MarketSimulator::RunSimulation(prices, orders, marketMakerDynamicSpread, inventory, T);
+    SimulationResult resultDynamicSpread_V3_1 = MarketSimulator::RunSimulation(prices, orders, marketMakerDynamicSpread_V3_1, inventory, T);
+    SimulationResult resultDynamicSpread_V3_2 = MarketSimulator::RunSimulation(prices, orders, marketMakerDynamicSpread_V3_2, inventory, T);
+    SimulationResult resultDynamicSpread_V3_3 = MarketSimulator::RunSimulation(prices, orders, marketMakerDynamicSpread_V3_3, inventory, T);
+    SimulationResult resultDynamicSpread_V3_4 = MarketSimulator::RunSimulation(prices, orders, marketMakerDynamicSpread_V3_4, inventory, T);
 
 
     std::cout << "Hello";

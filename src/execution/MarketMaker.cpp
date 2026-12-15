@@ -4,13 +4,21 @@
 
 #include "../../include/execution/MarketMaker.h"
 
-MarketMaker::MarketMaker(const SpreadStrategy& strategy): spreadStrategy(strategy) {}
+#include <cmath>
 
-Quote MarketMaker::GetQuote(double date, double fxPrice, double volatility) {
+MarketMaker::MarketMaker(const SpreadStrategy& strategy, double gamma)
+    : spreadStrategy(strategy), riskAversion(gamma){}
+
+double MarketMaker::GetReservedPrice(double date, double marketPrice, double volatility, Inventory inventory, double maturity) {
+    double reservedPrice = marketPrice - inventory.GetPosition().value * riskAversion * std::pow(volatility,2) * (maturity - date);
+    return reservedPrice;
+}
+
+Quote MarketMaker::GetQuote(double date, double marketPrice, double volatility, Inventory inventory, double maturity) {
     double spread = spreadStrategy.ComputeSpread(volatility);
-
-    double bid = fxPrice - spread / 2.0;
-    double ask = fxPrice + spread / 2.0;
+    double reservedPrice = GetReservedPrice(date, marketPrice, volatility, inventory, maturity);
+    double bid = reservedPrice - spread / 2.0;
+    double ask = reservedPrice + spread / 2.0;
 
     return Quote(date, ask, bid);
 }

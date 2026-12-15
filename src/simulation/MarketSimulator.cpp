@@ -34,20 +34,26 @@ SimulationResult MarketSimulator::RunSimulation(const std::vector<double>& price
         const double dt = T / numberSteps;
         double averageSpread = 0.0;
         int numberOfTrades = 0.0;
+        double averageAbsPosition = 0.0;
 
         for ( Order order : orders) {
                 const double orderDate = order.arrivalDate;
                 const std::vector<double> observedPrices = GetPriceHistoryUntil(prices, order.arrivalDate, dt);
                 const double marketPrice = observedPrices.back();
-                const Quote quote = marketMaker.GetQuote(orderDate, marketPrice, VolatilityEstimator::ComputeEWMAVolatility(observedPrices));
+                const Quote quote = marketMaker.GetQuote(orderDate, marketPrice, VolatilityEstimator::ComputeEWMAVolatility(observedPrices), inventory, T);
+                //GetQuote(double date, double marketPrice, double volatility, Inventory inventory, double maturity)
                 averageSpread += quote.ask - quote.bid;
                 Trade trade = ExecutionOrderEngine::ExecuteOrder(order, quote);
                 numberOfTrades++;
                 inventory.UpdateInventory(trade);
+                averageAbsPosition += std::abs(inventory.GetPosition().value);
         }
 
+        averageSpread /=numberOfTrades;
+        averageAbsPosition /= numberOfTrades;
+
         Amount pnl = PnLCalculator::CalculatePnL(inventory, prices.back()); //le pnl est calculé en T
-        SimulationResult result(pnl, averageSpread/numberOfTrades, numberOfTrades);
+        SimulationResult result(pnl, averageSpread, averageAbsPosition, numberOfTrades);
 
         return result;
 }
