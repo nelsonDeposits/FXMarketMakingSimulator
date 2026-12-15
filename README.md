@@ -1,378 +1,661 @@
-# FXMarketMakingSimulator
 # Electronic Market Making Engine
 
-### EUR/USD electronic market making simulator in C++
+### EUR/USD Electronic Market-Making Simulator
 
-![Language](https://img.shields.io/badge/Language-C%2B%2B-blue.svg)
-![Build](https://img.shields.io/badge/Build-CMake-green.svg)
-![Status](https://img.shields.io/badge/Status-In%20Development-yellow.svg)
-
-## Project Overview
-
-**Electronic Market Making Engine** is an academic project carried out in the field of *Global Markets*. It consists of developing, in C++, an electronic market making simulator for the currency pair **EUR/USD**.
-
-Market making consists of simultaneously providing a buying price (*Bid*) and a selling price (*Ask*) to market participants. The market maker seeks to capture the spread between these two prices while controlling the risks linked to market fluctuations and the accumulation of positions.
-
-The objective is to progressively build a simulation engine capable of:
-
-- Generating stochastic trajectories of the EUR/USD exchange rate.
-- Simulating the arrival of client orders.
-- Building the market maker's Bid and Ask quotes.
-- Simulating order execution.
-- Tracking euro positions and dollar cash.
-- Calculating profit and loss (*P&L*).
-- Developing and comparing several market making strategies.
-- Analyzing performance and risk using Monte Carlo simulations.
-
-The project is developed in **C++**, with a modular architecture that allows new features to be added progressively.
+An academic C++ project focused on stochastic market modelling, quoting strategies, inventory management, and hedging.
 
 ---
 
-## Project Progress
+## 1. Project Overview
 
-The development is organized into successive versions. Each version extends the previous simulator.
+This project aims to develop an electronic market-making simulator for the EUR/USD currency pair.
 
-| Version | Main Feature | Description |
+A market maker provides liquidity to the market by simultaneously displaying two quotes:
+
+- **Bid**: the price at which the market maker buys euros.
+- **Ask**: the price at which the market maker sells euros.
+
+The objective is to earn revenue from the spread between buying and selling prices while controlling market risk, inventory exposure, and hedging costs.
+
+The simulator is designed to:
+
+- Generate stochastic EUR/USD price paths.
+- Simulate the arrival of client orders.
+- Calculate Bid and Ask quotes.
+- Model clients' responses to the quotes.
+- Simulate trade execution.
+- Track the market maker's USD cash and EUR inventory.
+- Manage inventory risk through quote adjustments and hedging.
+- Calculate the final portfolio value and P&L.
+
+The project is developed incrementally through five main versions.
+
+## 2. Project Roadmap
+
+| Version | Main features |
+|---|---|
+| V1 | Basic market-making simulator with a fixed spread |
+| V2 | Dynamic spread adjusted to market volatility |
+| V3 | Inventory management and reservation price |
+| V3 bis | Probabilistic client quote acceptance |
+| V4 | Inventory hedging and hedging-cost accounting |
+| V5 | Backtesting, Monte Carlo simulation, and parameter optimisation (planned) |
+
+Each version builds on the previous one while preserving the existing architecture.
+
+---
+
+## 3. Market Modelling
+
+### 3.1. EUR/USD price dynamics
+
+The EUR/USD exchange rate is modelled using a Geometric Brownian Motion (GBM):
+
+$$
+dS_t=\mu S_tdt+\sigma S_tdW_t
+$$
+
+Where:
+
+- $S_t$: EUR/USD exchange rate.
+- $\mu$: instantaneous drift.
+- $\sigma$: volatility.
+- $W_t$: standard Brownian motion.
+
+The exact discretisation used to simulate the price is:
+
+$$
+S_{t+\Delta t}
+=
+S_t\exp\left[
+\left(\mu-\frac{\sigma^2}{2}\right)\Delta t
++\sigma\sqrt{\Delta t}Z_t
+\right]
+$$
+
+where:
+
+$$
+Z_t\sim\mathcal N(0,1)
+$$
+
+This method generates synthetic EUR/USD price paths while ensuring that simulated prices remain positive.
+
+### 3.2. Client order-flow generation
+
+Client order arrivals follow a Poisson process with intensity $\lambda$.
+
+The number of orders over a time interval of length $T$ follows:
+
+$$
+N_T\sim\mathcal P(\lambda T)
+$$
+
+The inter-arrival times follow an exponential distribution:
+
+$$
+\Delta T_i\sim\mathcal E(\lambda)
+$$
+
+Each order contains:
+
+- An arrival timestamp.
+- A direction (BUY or SELL).
+- A quantity expressed in EUR.
+
+Order quantities are sampled from a uniform distribution:
+
+$$
+Q_i\sim\mathcal U(Q_{\min},Q_{\max})
+$$
+
+The order-direction convention is:
+
+| Direction | Client action | Market-maker action |
 |---|---|---|
-| **V1** | Basic simulator | Stochastic price, client order flow, fixed spread, execution and P&L calculation. |
-| **V2** | Dynamic spread | Adaptation of the spread width according to market volatility. |
-| **V3** | Inventory management | Adjustment of the reservation price according to the market maker's exposure. |
-| **V3 bis** | Probabilistic client acceptance | Modeling the client's decision to accept or reject the market maker's quote. |
-| **V4** | Hedging | Reduction of inventory through hedging operations, taking their costs into account. |
-| **V5** | Backtesting and optimization | Statistical comparison of strategies, risk analysis and parameter optimization. |
+| BUY | Buys EUR | Sells EUR at the Ask |
+| SELL | Sells EUR | Buys EUR at the Bid |
 
-### V1: Building the Basic Simulator
+The probability assigned to each direction can be configured to represent either balanced or imbalanced client order flow.
 
-The first version forms the foundation of the project. It relies on two stochastic processes.
+---
 
-**EUR/USD price modeling**
+## 4. V1 – Fixed-Spread Market Making
 
-The exchange rate follows a Geometric Brownian Motion:
+The first version provides the basic simulation framework.
 
-$$dS_t = \mu S_t \, dt + \sigma S_t \, dW_t$$
+The market maker displays a fixed, symmetric spread around the market mid-price.
 
-Its exact discretization is:
-
-$$S_{t+\Delta t} = S_t \exp\left[\left(\mu - \frac{\sigma^2}{2}\right)\Delta t + \sigma\sqrt{\Delta t}\, Z_t\right]$$
-
-with $Z_t \sim \mathcal{N}(0,1)$.
-
-**Client order generation**
-
-The time between two consecutive order arrivals follows an exponential distribution with intensity $\lambda$:
+Let $m_t$ denote the mid-price and $s_0$ the total spread:
 
 $$
-\Delta T_i \sim\text{Exp}(\lambda)
+Bid_t=m_t-\frac{s_0}{2}
 $$
 
-Each order has an arrival time, a direction (buy or sell) and a quantity expressed in euros.
+$$
+Ask_t=m_t+\frac{s_0}{2}
+$$
 
-**Fixed-spread quotes**
+In this version, all client orders are fully executed against the market maker's quotes.
 
-The market maker displays two symmetric prices around the mid price:
+### Inventory updates
 
-$$Bid_t = m_t - \frac{s}{2} \qquad Ask_t = m_t + \frac{s}{2}$$
+Let $q_t$ denote the EUR inventory and $C_t$ the USD cash balance.
 
-**Execution and portfolio management**
+If the client sells euros:
 
-When a client sells euros, the market maker buys euros at the Bid. When a client buys euros, the market maker sells euros at the Ask.
+$$
+q_{t+1}=q_t+Q
+$$
 
-The simulator updates the USD cash, the EUR inventory and the portfolio value:
+$$
+C_{t+1}=C_t-Bid_tQ
+$$
 
-$$V_t = C_t + q_t m_t$$
+If the client buys euros:
 
-The P&L is calculated relative to the initial value:
+$$
+q_{t+1}=q_t-Q
+$$
 
-$$PnL_t = V_t - V_0$$
+$$
+C_{t+1}=C_t+Ask_tQ
+$$
 
-### V2: Volatility-Adjusted Spread
+This version provides the foundation for testing the execution engine and validating the financial cash-flow calculations.
 
-The second version introduces a dynamic quoting strategy. The spread changes according to the estimated market volatility.
+---
 
-Log returns are calculated from successive prices:
+## 5. V2 – Volatility-Adjusted Dynamic Spread
 
-$$r_t = \ln\left(\frac{S_t}{S_{t-\Delta t}}\right)$$
+The second version retains the V1 simulation engine but replaces the fixed spread with a dynamic spread.
 
-Volatility can be estimated using a rolling window or an EWMA estimator.
+The objective is to adapt quote width to current market conditions.
 
-The dynamic spread is defined by:
+### 5.1. Volatility estimation
 
-$$s_t = \min(s_{\max},\ s_0 + k\,\widehat{\sigma}_t)$$
+Log returns are calculated as:
 
-where:
+$$
+r_t=\ln\left(\frac{S_t}{S_{t-1}}\right)
+$$
 
-- $s_0$ is the minimum spread;
-- $s_{\max}$ is the maximum spread;
-- $\widehat{\sigma}_t$ is the estimated volatility;
-- $k$ controls the sensitivity of the spread to volatility.
+Volatility is estimated using an Exponentially Weighted Moving Average (EWMA).
 
-The objective is to widen quotes when the market becomes more volatile and tighten them when market conditions are calmer. In this version, the spread remains symmetric around the mid price.
+The variance update is:
 
-### V3: Inventory Management and Reservation Price
-
-The third version introduces a strategy that is sensitive to the market maker's position.
-
-A market maker holding a long euro position seeks to reduce its exposure. Conversely, a market maker holding a short position seeks to buy euros.
-
-The center of the quotes is shifted using a reservation price inspired by the Avellaneda-Stoikov model:
-
-$$r_t = m_t - q_t \gamma \widehat{\sigma}_t^2 (T-t)$$
-
-where:
-
-- $m_t$ is the mid price;
-- $q_t$ is the inventory in euros;
-- $\gamma$ is the risk aversion;
-- $\widehat{\sigma}_t$ is the estimated volatility;
-- $T-t$ is the remaining horizon.
-
-The quotes become:
-
-$$Bid_t = r_t - \frac{s_t}{2} \qquad Ask_t = r_t + \frac{s_t}{2}$$
-
-The dynamic spread from V2 is kept, but the quotes are no longer necessarily centered on the mid price.
-
-### V3 bis: Probabilistic Client Acceptance
-
-V3 bis extends the inventory-aware quoting strategy introduced in V3. The reservation price and dynamic spread are preserved, but client orders are no longer executed automatically.
-
-When a client order arrives, the market maker provides a Bid and an Ask quote. The client then decides whether to accept the relevant quote. The acceptance decision is modeled probabilistically according to the competitiveness of the price.
-
-For a client buying euros, the relevant quote is the market maker's Ask. For a client selling euros, the relevant quote is the market maker's Bid.
-
-The quote distances from the mid price are:
-
-$$\delta_{\text{ask}} = Ask_t - m_t$$
-
-$$\delta_{\text{bid}} = m_t - Bid_t$$
-
-A first acceptance model can be defined as:
-
-$$P(\text{accept}) = \exp(-k\max(0,\delta))$$
+$$
+\hat{\sigma}_{t+1}^2
+=
+\alpha\hat{\sigma}_t^2
++
+(1-\alpha)r_t^2
+$$
 
 where:
 
-- $\delta$ is the distance of the relevant quote from the mid price;
-- $k > 0$ controls the client's sensitivity to price competitiveness;
-- the maximum with zero prevents the probability from exceeding one when a quote is better than the mid price.
+$$
+0<\alpha<1
+$$
 
-The acceptance decision is simulated using a uniform random variable:
+The estimated volatility is:
 
-$$U \sim \mathcal{U}(0,1)$$
+$$
+\hat{\sigma}_t=\sqrt{\hat{\sigma}_t^2}
+$$
 
-The client accepts the quote if:
+The parameter $\alpha$ controls how quickly the estimate reacts to new market observations.
 
-$$U < P(\text{accept})$$
+### 5.2. Dynamic spread calculation
 
-If the client accepts, the order is passed to the execution engine and the market maker's cash and inventory are updated. Otherwise, no trade takes place.
+The spread now depends on estimated volatility:
 
-This version models the client's acceptance or rejection of a quote. It does not model a discretionary rejection by the market maker. The parameter $k$ must be calibrated; the exponential function is a simplified behavioral assumption rather than a universal market law.
+$$
+s_t=\min(s_{\max},s_{\min}+k\hat{\sigma}_t)
+$$
 
-**Interaction with inventory management**
+Where:
 
-The reservation price introduced in V3 shifts the Bid and Ask according to the market maker's inventory. In V3 bis, this shift also changes the competitiveness of the quotes and therefore their acceptance probabilities. The inventory can consequently evolve differently for different values of the risk-aversion parameter $\gamma$.
+- $s_{\min}$: minimum spread.
+- $s_{\max}$: maximum spread.
+- $k$: volatility sensitivity coefficient.
+- $\hat{\sigma}_t$: estimated volatility.
 
-The main indicators include the acceptance rate, number of executed trades, average absolute inventory, maximum absolute inventory and final P&L.
+The quotes are:
 
-### V4: Inventory Hedging
+$$
+Bid_t=m_t-\frac{s_t}{2}
+$$
 
-The fourth version adds a hedging mechanism.
+$$
+Ask_t=m_t+\frac{s_t}{2}
+$$
 
-When the inventory exceeds a predefined threshold, the market maker can execute a trade on the market to reduce its exposure.
+As volatility increases, the spread widens, providing additional protection against market-price movements.
 
-A partial hedge can be defined by:
+---
 
-$$h_t = -\beta q_t$$
+## 6. V3 – Inventory Management and Reservation Price
 
-with $\beta \in [0,1]$.
+The third version introduces active inventory management.
 
-The inventory after hedging becomes:
+A market maker holding a large long or short EUR position may want to reduce its exposure. To encourage this, quotes are no longer necessarily centred on the market mid-price.
 
-$$q_t^{\text{after}} = q_t + h_t$$
+### 6.1. Reservation price
 
-The hedging cost is modeled by:
+The reservation price is inspired by the Avellaneda–Stoikov model:
 
-$$C_{\text{hedge}} = c_h \, |h_t|$$
+$$
+r_t=m_t-q_t\gamma\hat{\sigma}_t^2(T-t)
+$$
 
-This version makes it possible to study the trade-off between reducing inventory risk and hedging costs.
+Where:
 
-### V5: Backtesting, Comparison and Optimization
+- $m_t$: market mid-price.
+- $q_t$: signed EUR inventory.
+- $\gamma$: risk-aversion parameter.
+- $\hat{\sigma}_t^2$: estimated variance.
+- $T-t$: remaining time horizon.
 
-The final version turns the simulator into a quantitative tool for strategy analysis.
+The parameter $\gamma$ represents the market maker's risk aversion.
 
-Several market scenarios will be built by varying:
+**When inventory is positive:**
 
-- Volatility.
-- Client flow imbalance.
-- Order arrival intensity.
-- Average trade size.
+$$
+q_t>0
+$$
+
+The market maker holds a long EUR position. Its reservation price decreases, shifting its quotes down and making its Ask more attractive to clients buying euros.
+
+**When inventory is negative:**
+
+$$
+q_t<0
+$$
+
+The market maker is short EUR. Its reservation price increases, encouraging it to buy euros from clients selling euros.
+
+### 6.2. Quote construction
+
+The dynamic spread from V2 is retained.
+
+Quotes are now centred on the reservation price:
+
+$$
+Bid_t=r_t-\frac{s_t}{2}
+$$
+
+$$
+Ask_t=r_t+\frac{s_t}{2}
+$$
+
+This version uses a simplified reservation-price rule inspired by Avellaneda–Stoikov. It is not a full implementation of the optimal model.
+
+---
+
+## 7. V3 bis – Probabilistic Client Quote Acceptance
+
+In previous versions, client orders were always executed.
+
+V3 bis introduces a behavioural model to represent the client's decision when faced with the market maker's quotes.
+
+The client first submits an order. The market maker then calculates its quotes, after which the client decides whether to accept the quote and maintain the order or withdraw it.
+
+### 7.1. Acceptance probability
+
+The acceptance probability is modelled using an exponential function:
+
+$$
+P(\text{acceptance})=e^{-k\delta}
+$$
+
+Where:
+
+- $k$: client price-sensitivity parameter.
+- $\delta$: distance between the relevant quote and the market mid-price.
+
+For a client buying EUR:
+
+$$
+\delta_{Ask}=Ask_t-m_t
+$$
+
+For a client selling EUR:
+
+$$
+\delta_{Bid}=m_t-Bid_t
+$$
+
+To ensure that the probability remains between 0 and 1, the distance is floored at zero:
+
+$$
+P(\text{acceptance})
+=
+e^{-k\max(0,\delta)}
+$$
+
+A uniform random variable is then generated:
+
+$$
+U\sim\mathcal U(0,1)
+$$
+
+The decision rule is:
+
+$$
+U<P(\text{acceptance})
+$$
+
+- If the condition is satisfied, the client accepts the quote and the order is executed.
+- Otherwise, the client rejects the quote and no trade takes place.
+
+### 7.2. Time consistency
+
+The quote calculation and the client's acceptance decision use market information available at the order-arrival timestamp.
+
+No future market information is used to make the acceptance decision.
+
+This assumption keeps the simulation temporally consistent.
+
+---
+
+## 8. V4 – Inventory Hedging
+
+The fourth version introduces an inventory-hedging policy.
+
+In previous versions, the market maker managed its exposure mainly by adjusting its quotes. V4 also allows it to trade directly in the market to reduce its inventory.
+
+### 8.1. Partial hedging
+
+The signed EUR quantity to hedge is defined as:
+
+$$
+h_t=-\beta q_t
+$$
+
+Where:
+
+- $h_t$: signed EUR quantity traded during the hedge.
+- $q_t$: inventory before hedging.
+- $\beta$: proportion of inventory hedged.
+
+The parameter $\beta$ belongs to:
+
+$$
+0\leq\beta\leq1
+$$
+
+Interpretation:
+
+| Value of $\beta$ | Hedging policy |
+|---|---|
+| 0 | No hedging |
+| 0.25 | Hedge 25% of inventory |
+| 0.50 | Hedge 50% of inventory |
+| 0.75 | Hedge 75% of inventory |
+| 1 | Full hedging |
+
+The inventory after hedging is:
+
+$$
+q_{t+1}=q_t+h_t
+$$
+
+Substituting $h_t$:
+
+$$
+\boxed{q_{t+1}=(1-\beta)q_t}
+$$
+
+The parameter $\beta$ is configured by the market maker's hedging policy.
+
+### 8.2. Cash update
+
+A hedge involves an actual currency exchange.
+
+The hedging cost is defined as:
+
+$$
+C_{\text{hedge}}=c_h|h_t|
+$$
+
+Where $c_h$ is the unit hedging-cost rate.
+
+The cash variation is:
+
+$$
+\boxed{\Delta Cash=-h_tS_t-c_h|h_t|}
+$$
+
+Where:
+
+- $S_t$: EUR/USD exchange rate at the time of hedging.
+- $h_t>0$: buying euros.
+- $h_t<0$: selling euros.
+
+The first term represents the cash flow generated by the hedge transaction. The second term represents the hedging fee.
+
+Both terms are required for consistent P&L accounting.
+
+### 8.3. Hedging sequence
+
+Hedging takes place after every accepted client trade.
+
+The sequence is:
+
+1. The client submits an order.
+2. The market maker calculates its quotes.
+3. The client accepts or rejects the quote.
+4. If accepted, the execution engine executes the client order.
+5. Inventory and cash are updated.
+6. The hedging model calculates the hedge quantity.
+7. The hedge is executed at the market price.
+8. Inventory and cash are updated, including hedging costs.
+
+No hedge is performed when a client order is rejected.
+
+### 8.4. Distinction between gamma and beta
+
+These two parameters have different purposes:
+
+| Parameter | Function |
+|---|---|
+| $\gamma$ | Controls risk aversion and quote skew |
+| $\beta$ | Controls the proportion of inventory actively hedged |
+
+Gamma affects the market maker's quoting behaviour, whereas beta directly affects its exposure through hedging.
+
+---
+
+## 9. P&L Calculation
+
+The initial inventory and initial cash balance are always zero.
+
+Since the portfolio is valued in USD, the final P&L is calculated as:
+
+$$
+\boxed{PnL_T=Cash_T+q_TS_T}
+$$
+
+Where:
+
+- $Cash_T$: final USD cash balance.
+- $q_T$: final EUR inventory.
+- $S_T$: final EUR/USD exchange rate.
+
+This calculation includes:
+
+- Cash flows from client transactions.
+- Cash flows from hedging transactions.
 - Hedging costs.
+- The mark-to-market value of the remaining EUR inventory.
 
-Strategies V1 to V4 will be evaluated on the same price paths and the same order flows, so that comparisons are meaningful. Where relevant, the same random scenarios and random seeds should also be used to make comparisons reproducible.
+Because the initial portfolio value is zero, the final portfolio value is equal to the final P&L.
 
-The main indicators studied will be:
+---
 
-| Indicator | Description |
+## 10. Software Architecture
+
+The project is developed in C++ using an object-oriented architecture.
+
+The main classes and their responsibilities are:
+
+| Class | Responsibility |
 |---|---|
-| Final P&L | Financial result at the end of the simulation. |
-| Average P&L | Average performance over several simulations. |
-| P&L volatility | Dispersion of financial results. |
-| Maximum drawdown | Maximum loss from a previous peak of the portfolio. |
-| Average absolute inventory | Average exposure of the market maker. |
-| Maximum absolute inventory | Maximum observed exposure. |
-| Number of trades | Total number of executed orders. |
-| Client acceptance rate | Proportion of client orders that accept the displayed quote. |
-| Hedging cost | Total cost of hedging operations. |
+| `BrownianMotion` | Generates EUR/USD price paths |
+| `OrderFlowSimulator` | Generates client orders |
+| `Order` | Represents a client order |
+| `Quote` | Stores Bid and Ask quotes |
+| `MarketMaker` | Calculates quotes and manages risk parameters |
+| `FixedSpreadStrategy` | Calculates a fixed spread |
+| `DynamicSpreadStrategy` | Calculates a volatility-adjusted spread |
+| `VolatilityEstimator` | Estimates EWMA volatility |
+| `ClientResponseModel` | Models the client's probabilistic acceptance decision |
+| `ExecutionOrderEngine` | Executes client orders |
+| `Inventory` | Manages EUR inventory and USD cash |
+| `InventoryHedgingModel` | Calculates and applies inventory hedges |
+| `PnLCalculator` | Calculates final P&L |
+| `MarketSimulator` | Orchestrates the simulation |
+| `SimulationResult` | Stores simulation performance indicators |
 
-An objective function can be used to search for the most suitable parameters:
-
-$$\max_{\theta} \ \mathbb{E}[PnL_T] - \lambda \operatorname{Var}(PnL_T)$$
-
-The objective is to study the trade-off between profitability, market risk and inventory exposure.
+`MarketSimulator` coordinates the different components and manages the simulation workflow.
 
 ---
 
-## Technical Architecture
+## 11. Simulation Metrics
 
-The project follows a modular C++ architecture that separates the different responsibilities of the simulator.
+The simulator tracks several performance indicators.
 
-### File Organization
+### Number of trades
 
-```text
-FXMarketMakingSimulator/
-│
-├── include/
-│   ├── market/
-│   │   ├── BrownianMotion.h
-│   │   ├── MarketData.h
-│   │   └── VolatilityEstimator.h
-│   │
-│   ├── orders/
-│   │   ├── Order.h
-│   │   └── OrderFlowSimulator.h
-│   │
-│   ├── execution/
-│   │   ├── Quote.h
-│   │   ├── Trade.h
-│   │   ├── MarketMaker.h
-│   │   ├── ExecutionOrderEngine.h
-│   │   └── HedgingEngine.h
-│   │
-│   ├── portfolio/
-│   │   ├── Inventory.h
-│   │   └── Amount.h
-│   │
-│   ├── analytics/
-│   │   ├── PnLCalculator.h
-│   │   ├── PerformanceAnalyzer.h
-│   │   └── BacktestingEngine.h
-│   │
-│   ├── simulation/
-│   │   └── MarketSimulator.h
-│   │
-│   └── common/
-│       └── CurrencyPair.h
-│
-├── src/
-│   ├── market/
-│   ├── orders/
-│   ├── execution/
-│   ├── portfolio/
-│   ├── analytics/
-│   ├── simulation/
-│   └── main.cpp
-│
-├── tests/
-├── results/
-├── CMakeLists.txt
-└── README.md
-```
+$$
+N_{\text{trades}}
+$$
 
-*The tree shows the target organization of the project, which will evolve as the different versions are implemented.*
+Number of accepted and executed client orders.
 
-### Main Components
+### Acceptance rate
 
-| Component | Responsibility |
+$$
+AcceptanceRate=
+\frac{N_{\text{trades}}}{N_{\text{orders}}}
+$$
+
+### Average spread
+
+$$
+\overline{s}=
+\frac{1}{N_{\text{trades}}}
+\sum_{i=1}^{N_{\text{trades}}}s_i
+$$
+
+### Average absolute inventory
+
+This metric is calculated from inventory observations associated with executed trades.
+
+It provides an indication of the market maker's average exposure.
+
+### Final P&L
+
+$$
+PnL_T=Cash_T+q_TS_T
+$$
+
+These indicators can be used to compare different market-making and hedging configurations.
+
+---
+
+## 12. Simulation Parameters
+
+The main configurable parameters include:
+
+| Parameter | Description |
 |---|---|
-| `BrownianMotion` | Generation of EUR/USD price paths. |
-| `MarketData` | Storage of market data. |
-| `OrderFlowSimulator` | Generation of client order arrivals and characteristics. |
-| `MarketMaker` | Calculation of Bid and Ask quotes. |
-| `Quote` | Representation of quotes. |
-| `ClientAcceptanceModel` | Simulation of the client's decision to accept or reject a quote (V3 bis). |
-| `ExecutionOrderEngine` | Execution of orders accepted by the client. |
-| `Inventory` | Tracking of the euro inventory. |
-| `PnLCalculator` | Portfolio valuation and P&L calculation. |
-| `VolatilityEstimator` | Volatility estimation (V2). |
-| `HedgingEngine` | Management of hedging operations (V4). |
-| `PerformanceAnalyzer` | Calculation of performance and risk indicators. |
-| `BacktestingEngine` | Comparison of strategies across several scenarios (V5). |
+| `spot` | Initial EUR/USD price |
+| `mu` | Drift of the price process |
+| `sigma` | Volatility of the price process |
+| `T` | Simulation horizon |
+| `lambda` | Client order arrival intensity |
+| `p` | Probability associated with an order direction |
+| `quantityLimits` | Minimum and maximum client order quantities |
+| `s0` | Fixed spread in V1 |
+| `smin` | Minimum spread in V2 |
+| `smax` | Maximum spread in V2 |
+| `k` | Spread sensitivity to volatility |
+| `alpha` | EWMA parameter |
+| `gamma` | Market maker's risk aversion |
+| `clientSensitivity` | Client price-sensitivity parameter |
+| `beta` | Proportion of inventory hedged |
+| `hedgingCostRate` | Unit hedging-cost rate |
+
+Parameter values must be calibrated consistently with the units used in the model and the scenarios being tested.
 
 ---
 
-## Technologies Used
+## 13. Building and Running the Project
 
-- **C++**: Object-oriented programming and development of the simulation engine.
-- **CMake**: Configuration and compilation of the project.
-- **C++ Standard Library**: Data structures, random number generation and numerical computations.
-- **Git / GitHub**: Version control and development tracking.
+The project uses CMake for configuration and compilation.
 
----
-
-## Building
-
-The project uses CMake.
+From the project root directory:
 
 ```bash
-git clone <REPOSITORY_URL>
-cd FXMarketMakingSimulator
-
 cmake -S . -B build
 cmake --build build
 ```
 
-These commands configure the project and build the targets defined in `CMakeLists.txt`.
+The generated executable can then be run from the build directory, depending on the CMake target configuration.
+
+Simulation parameters are configured in the main program (`main.cpp`).
 
 ---
 
-## Financial Conventions
+## 14. Current Model Limitations
 
-The units used in the simulator are as follows:
+The simulator currently relies on several simplifying assumptions:
 
-| Variable | Unit |
-|---|---|
-| EUR/USD price | USD per EUR |
-| Inventory | EUR |
-| Cash | USD |
-| Order quantity | EUR |
-| P&L | USD |
-| Spread | USD per EUR |
+- The EUR/USD exchange rate follows a Geometric Brownian Motion.
+- Client order arrivals follow a Poisson process.
+- Order quantities are sampled from a predefined range.
+- Accepted client orders are fully executed.
+- Client decisions are represented by a simplified probabilistic model.
+- Hedging takes place immediately after each accepted client trade.
+- Hedge execution occurs at the available market price.
+- Latency, order-book depth, and adverse selection are not yet modelled.
 
-Random seeds are configurable to ensure the reproducibility of simulations and tests.
+The reservation-price model is a simplified approximation inspired by Avellaneda–Stoikov.
 
----
-
-## Learning Objectives
-
-This project allows you to practice several concepts from quantitative finance and programming:
-
-- Foreign exchange market and how market making works.
-- Geometric Brownian motion and stochastic simulation.
-- Poisson processes and probability distributions.
-- Historical volatility estimation and EWMA.
-- Dynamic quoting strategies.
-- Reservation price model inspired by Avellaneda-Stoikov.
-- Probabilistic client acceptance and quote competitiveness.
-- Inventory management and hedging.
-- Portfolio valuation and P&L calculation.
-- Backtesting and Monte Carlo simulations.
-- Analysis of the risk-return trade-off.
-- Object-oriented programming and software design in C++.
+These assumptions provide a functional starting point before introducing more realistic market mechanisms.
 
 ---
 
-## Conclusion
+## 15. V5 – Future Developments
 
-Electronic Market Making Engine aims to progressively build an electronic market making simulator, from a basic engine with a fixed spread to an environment that allows comparing and optimizing different quoting strategies.
+The next version will focus on backtesting, statistical comparison, and strategy optimisation.
 
-The project emphasizes stochastic modeling, inventory risk management and quantitative performance evaluation, while relying on a modular C++ software architecture.
+Planned developments include:
+
+- Monte Carlo simulations.
+- Generation of multiple market-price paths.
+- Comparison of V1, V2, V3, and V4 strategies on identical scenarios.
+- Analysis of P&L distributions.
+- Calculation of P&L volatility and maximum drawdown.
+- Analysis of average and maximum inventory.
+- Measurement of total hedging volume and hedging costs.
+- Optimisation of parameters $k$, $\gamma$, and $\beta$.
+- Analysis of the trade-off between profitability and risk.
+
+The ultimate objective is to build a tool that can quantitatively compare different market-making strategies and identify suitable parameter configurations for different market environments.
+
+---
+
+## 16. References
+
+1. Avellaneda, M. and Stoikov, S. (2008). *High-frequency trading in a limit order book market with inventory risk*. Quantitative Finance, 8(3), 217–224.
+2. Cartea, Á., Jaimungal, S. and Penalva, J. (2015). *Algorithmic and High-Frequency Trading*. Cambridge University Press.
+3. Cont, R. and de Larrard, A. (2013). *Price dynamics in a Markovian limit order market*. SIAM Journal on Financial Mathematics, 4(1), 1–25.
+
+---
+
+**Electronic Market Making Engine — Global Markets**
+
+*Academic Project — December 2026*
