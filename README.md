@@ -30,13 +30,14 @@ The project is developed in **C++**, with a modular architecture that allows new
 
 ## Project Progress
 
-The development is organized into five successive versions. Each version extends the previous simulator.
+The development is organized into successive versions. Each version extends the previous simulator.
 
 | Version | Main Feature | Description |
 |---|---|---|
 | **V1** | Basic simulator | Stochastic price, client order flow, fixed spread, execution and P&L calculation. |
 | **V2** | Dynamic spread | Adaptation of the spread width according to market volatility. |
 | **V3** | Inventory management | Adjustment of the reservation price according to the market maker's exposure. |
+| **V3 bis** | Probabilistic client acceptance | Modeling the client's decision to accept or reject the market maker's quote. |
 | **V4** | Hedging | Reduction of inventory through hedging operations, taking their costs into account. |
 | **V5** | Backtesting and optimization | Statistical comparison of strategies, risk analysis and parameter optimization. |
 
@@ -131,6 +132,48 @@ $$Bid_t = r_t - \frac{s_t}{2} \qquad Ask_t = r_t + \frac{s_t}{2}$$
 
 The dynamic spread from V2 is kept, but the quotes are no longer necessarily centered on the mid price.
 
+### V3 bis: Probabilistic Client Acceptance
+
+V3 bis extends the inventory-aware quoting strategy introduced in V3. The reservation price and dynamic spread are preserved, but client orders are no longer executed automatically.
+
+When a client order arrives, the market maker provides a Bid and an Ask quote. The client then decides whether to accept the relevant quote. The acceptance decision is modeled probabilistically according to the competitiveness of the price.
+
+For a client buying euros, the relevant quote is the market maker's Ask. For a client selling euros, the relevant quote is the market maker's Bid.
+
+The quote distances from the mid price are:
+
+$$\delta_{\text{ask}} = Ask_t - m_t$$
+
+$$\delta_{\text{bid}} = m_t - Bid_t$$
+
+A first acceptance model can be defined as:
+
+$$P(\text{accept}) = \exp(-k\max(0,\delta))$$
+
+where:
+
+- $\delta$ is the distance of the relevant quote from the mid price;
+- $k > 0$ controls the client's sensitivity to price competitiveness;
+- the maximum with zero prevents the probability from exceeding one when a quote is better than the mid price.
+
+The acceptance decision is simulated using a uniform random variable:
+
+$$U \sim \mathcal{U}(0,1)$$
+
+The client accepts the quote if:
+
+$$U < P(\text{accept})$$
+
+If the client accepts, the order is passed to the execution engine and the market maker's cash and inventory are updated. Otherwise, no trade takes place.
+
+This version models the client's acceptance or rejection of a quote. It does not model a discretionary rejection by the market maker. The parameter $k$ must be calibrated; the exponential function is a simplified behavioral assumption rather than a universal market law.
+
+**Interaction with inventory management**
+
+The reservation price introduced in V3 shifts the Bid and Ask according to the market maker's inventory. In V3 bis, this shift also changes the competitiveness of the quotes and therefore their acceptance probabilities. The inventory can consequently evolve differently for different values of the risk-aversion parameter $\gamma$.
+
+The main indicators include the acceptance rate, number of executed trades, average absolute inventory, maximum absolute inventory and final P&L.
+
 ### V4: Inventory Hedging
 
 The fourth version adds a hedging mechanism.
@@ -165,7 +208,7 @@ Several market scenarios will be built by varying:
 - Average trade size.
 - Hedging costs.
 
-Strategies V1 to V4 will be evaluated on the same price paths and the same order flows, so that comparisons are meaningful.
+Strategies V1 to V4 will be evaluated on the same price paths and the same order flows, so that comparisons are meaningful. Where relevant, the same random scenarios and random seeds should also be used to make comparisons reproducible.
 
 The main indicators studied will be:
 
@@ -178,6 +221,7 @@ The main indicators studied will be:
 | Average absolute inventory | Average exposure of the market maker. |
 | Maximum absolute inventory | Maximum observed exposure. |
 | Number of trades | Total number of executed orders. |
+| Client acceptance rate | Proportion of client orders that accept the displayed quote. |
 | Hedging cost | Total cost of hedging operations. |
 
 An objective function can be used to search for the most suitable parameters:
@@ -255,7 +299,8 @@ FXMarketMakingSimulator/
 | `OrderFlowSimulator` | Generation of client order arrivals and characteristics. |
 | `MarketMaker` | Calculation of Bid and Ask quotes. |
 | `Quote` | Representation of quotes. |
-| `ExecutionOrderEngine` | Simulation of order execution. |
+| `ClientAcceptanceModel` | Simulation of the client's decision to accept or reject a quote (V3 bis). |
+| `ExecutionOrderEngine` | Execution of orders accepted by the client. |
 | `Inventory` | Tracking of the euro inventory. |
 | `PnLCalculator` | Portfolio valuation and P&L calculation. |
 | `VolatilityEstimator` | Volatility estimation (V2). |
@@ -317,6 +362,7 @@ This project allows you to practice several concepts from quantitative finance a
 - Historical volatility estimation and EWMA.
 - Dynamic quoting strategies.
 - Reservation price model inspired by Avellaneda-Stoikov.
+- Probabilistic client acceptance and quote competitiveness.
 - Inventory management and hedging.
 - Portfolio valuation and P&L calculation.
 - Backtesting and Monte Carlo simulations.
