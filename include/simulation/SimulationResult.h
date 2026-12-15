@@ -10,7 +10,7 @@ struct SimulationResult {
     Amount pnl;
     double averageSpread = 0.0;
     double averageAbsPosition = 0.0;
-    /*double maxAbsInventory = 0.0;*/
+    double acceptanceRate = 0.0;
     int numberOfTrades = 0;
 };
 #endif //FXMARKETMAKINGSIMULATOR_SIMULATIONRESULT_H

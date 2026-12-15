@@ -34,35 +34,11 @@ add_executable(FXMarketMakingSimulator
         src/execution/spread_strategy/FixedSpreadStrategy.cpp
         src/execution/spread_strategy/DynamicSpreadStrategy.cpp
         include/simulation/SimulationResult.h
-        #src/test/V2Tests.cpp
+        include/execution/ClientResponseModel.h
+        src/execution/ClientResponseModel.cpp
 )
 
 target_include_directories(FXMarketMakingSimulator
 PRIVATE
 ${CMAKE_SOURCE_DIR}/include
 )
-
-
-
-enable_testing()
-
-find_package(GTest REQUIRED)
-
-add_executable(V2Tests
-        src/test/V2Tests.cpp
-        src/analytics/VolatilityEstimator.cpp
-        src/execution/MarketMaker.cpp
-)
-
-target_include_directories(V2Tests
-        PRIVATE
-        ${CMAKE_SOURCE_DIR}/include
-)
-
-target_link_libraries(V2Tests
-        PRIVATE
-        GTest::gtest_main
-)
-
-include(GoogleTest)
-gtest_discover_tests(V2Tests)

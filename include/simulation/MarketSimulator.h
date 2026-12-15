@@ -12,23 +12,20 @@
 #include "execution/ExecutionOrderEngine.h"
 #include "portfolio/Inventory.h"
 #include "analytics/PnLCalculator.h"
+#include "execution/ClientResponseModel.h"
 #include "market/CurrencyPair.h"
 
 class MarketSimulator {
-private:
-    static std::vector<double> GetPriceHistoryUntil(
-        const std::vector<double>& pricePath,
-        double date,
-        double dt
-    );
-public:
+    public:
+        static std::vector<double> GetPriceHistoryUntil(const std::vector<double>& pricePath, double date, double dt);
 
-    static SimulationResult RunSimulation(const std::vector<double> &prices,
-                                          const std::vector<Order> &orders,
-                                          MarketMaker marketMaker,
-                                          Inventory inventory,
-                                          double T
-    );
+        static SimulationResult RunSimulation(const std::vector<double> &prices,
+                                              const std::vector<Order> &orders,
+                                              ClientResponseModel clientResponse,
+                                              MarketMaker marketMaker,
+                                              Inventory inventory,
+                                              double T
+        );
 };
 
 #endif //INGSIMULATOR_MARKETSIMULATOR_H

@@ -26,6 +26,7 @@ std::vector<double> MarketSimulator::GetPriceHistoryUntil( const std::vector<dou
 
 SimulationResult MarketSimulator::RunSimulation(const std::vector<double>& prices,
         const std::vector<Order>& orders,
+        ClientResponseModel clientResponse,
         MarketMaker marketMaker,
         Inventory inventory,
         const double T){
@@ -41,19 +42,26 @@ SimulationResult MarketSimulator::RunSimulation(const std::vector<double>& price
                 const std::vector<double> observedPrices = GetPriceHistoryUntil(prices, order.arrivalDate, dt);
                 const double marketPrice = observedPrices.back();
                 const Quote quote = marketMaker.GetQuote(orderDate, marketPrice, VolatilityEstimator::ComputeEWMAVolatility(observedPrices), inventory, T);
-                //GetQuote(double date, double marketPrice, double volatility, Inventory inventory, double maturity)
-                averageSpread += quote.ask - quote.bid;
-                Trade trade = ExecutionOrderEngine::ExecuteOrder(order, quote);
-                numberOfTrades++;
-                inventory.UpdateInventory(trade);
-                averageAbsPosition += std::abs(inventory.GetPosition().value);
+                if (clientResponse.AcceptQuote(order, quote, marketPrice)) {
+                        averageSpread += quote.ask - quote.bid;
+                        Trade trade = ExecutionOrderEngine::ExecuteOrder(order, quote);
+                        numberOfTrades++;
+                        inventory.UpdateInventory(trade);
+                        averageAbsPosition += std::abs(inventory.GetPosition().value);
+                }
+
         }
 
-        averageSpread /=numberOfTrades;
-        averageAbsPosition /= numberOfTrades;
+
+        if (numberOfTrades > 0) {
+                averageSpread /= numberOfTrades;
+                averageAbsPosition /= numberOfTrades;
+        }
+
+        double acceptanceRate = orders.empty() ? 0.0 : static_cast<double>(numberOfTrades) / orders.size();
 
         Amount pnl = PnLCalculator::CalculatePnL(inventory, prices.back()); //le pnl est calculé en T
-        SimulationResult result(pnl, averageSpread, averageAbsPosition, numberOfTrades);
+        SimulationResult result(pnl, averageSpread, averageAbsPosition, acceptanceRate, numberOfTrades);
 
         return result;
 }
