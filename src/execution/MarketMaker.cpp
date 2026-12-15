@@ -6,8 +6,12 @@
 
 #include <cmath>
 
-MarketMaker::MarketMaker(const SpreadStrategy& strategy, double gamma)
-    : spreadStrategy(strategy), riskAversion(gamma){}
+MarketMaker::MarketMaker(const SpreadStrategy& strategy, double gamma, double hedgingRate)
+    : spreadStrategy(strategy), riskAversion(gamma), positionHedgingRate(hedgingRate) {}
+
+const double MarketMaker::GetPositionHedgingRate() const {
+    return positionHedgingRate;
+}
 
 double MarketMaker::GetReservedPrice(double date, double marketPrice, double volatility, Inventory inventory, double maturity) {
     double reservedPrice = marketPrice - inventory.GetPosition().value * riskAversion * std::pow(volatility,2) * (maturity - date);

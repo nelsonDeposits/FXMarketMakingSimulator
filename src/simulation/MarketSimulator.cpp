@@ -7,6 +7,7 @@
 #include <stdexcept>
 
 #include "../../include/analytics/VolatilityEstimator.h"
+#include "portfolio/InventoryHedgingModel.h"
 
 std::vector<double> MarketSimulator::GetPriceHistoryUntil( const std::vector<double>& pricePath, double date, double dt) {
         if (pricePath.empty())
@@ -29,6 +30,7 @@ SimulationResult MarketSimulator::RunSimulation(const std::vector<double>& price
         ClientResponseModel clientResponse,
         MarketMaker marketMaker,
         Inventory inventory,
+        InventoryHedgingModel inventoryHedgingModel,
         const double T){
 
         const int numberSteps = std::max(1, static_cast<int>(10 * T));
@@ -47,7 +49,9 @@ SimulationResult MarketSimulator::RunSimulation(const std::vector<double>& price
                         Trade trade = ExecutionOrderEngine::ExecuteOrder(order, quote);
                         numberOfTrades++;
                         inventory.UpdateInventory(trade);
+                        inventoryHedgingModel.HedgeInventory(marketMaker, inventory, marketPrice);
                         averageAbsPosition += std::abs(inventory.GetPosition().value);
+
                 }
 
         }

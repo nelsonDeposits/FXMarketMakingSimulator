@@ -14,9 +14,11 @@ class MarketMaker {
 private:
     const SpreadStrategy& spreadStrategy;
     double riskAversion;
+    double positionHedgingRate;
 
 public:
-    explicit MarketMaker(const SpreadStrategy& strategy, double gamma);
+    explicit MarketMaker(const SpreadStrategy& strategy, double gamma, double hedgingRate);
+    const double GetPositionHedgingRate() const;
 
     double GetReservedPrice(double date, double marketPrice, double volatility, Inventory inventory, double maturity);
 

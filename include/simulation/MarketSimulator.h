@@ -14,6 +14,7 @@
 #include "analytics/PnLCalculator.h"
 #include "execution/ClientResponseModel.h"
 #include "market/CurrencyPair.h"
+#include "portfolio/InventoryHedgingModel.h"
 
 class MarketSimulator {
     public:
@@ -24,6 +25,7 @@ class MarketSimulator {
                                               ClientResponseModel clientResponse,
                                               MarketMaker marketMaker,
                                               Inventory inventory,
+                                              InventoryHedgingModel inventoryHedgingModel,
                                               double T
         );
 };

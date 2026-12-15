@@ -10,11 +10,11 @@
 
 
 class Inventory {
-    private:
+
+    public:
         Amount cash{};
         Amount position{};
 
-    public:
         Inventory(CurrencyPair pair);
         void UpdateInventory(const Trade &trade);
 

@@ -11,6 +11,7 @@
 #include "include/analytics/VolatilityEstimator.h"
 #include "include/market/Quote.h"
 #include "include/simulation/MarketSimulator.h"
+#include "portfolio/InventoryHedgingModel.h"
 
 int main() {
 
@@ -34,22 +35,27 @@ int main() {
     DynamicSpreadStrategy dynamicSpreadStrategy(0.0002,0.0020,0.5);
 
 
-    MarketMaker marketMakerFixedSpread(fixedSpreadStrategy, 0.0);
-    MarketMaker marketMakerDynamicSpread(dynamicSpreadStrategy, 0.0);
-    MarketMaker marketMakerDynamicSpread_V3_1(dynamicSpreadStrategy, 0.001);
-    MarketMaker marketMakerDynamicSpread_V3_2(dynamicSpreadStrategy, 0.01);
-    MarketMaker marketMakerDynamicSpread_V3_3(dynamicSpreadStrategy, 0.1);
-    MarketMaker marketMakerDynamicSpread_V3_4(dynamicSpreadStrategy, 1);
+    double hedgingPositionRate = 0.1;
+    double hedgingCost = 0.0001;
+
+    InventoryHedgingModel inventoryHedgingModel(hedgingCost);
+
+    MarketMaker marketMakerFixedSpread(fixedSpreadStrategy, 0.0, hedgingPositionRate);
+    MarketMaker marketMakerDynamicSpread(dynamicSpreadStrategy, 0.0, hedgingPositionRate);
+    MarketMaker marketMakerDynamicSpread_V3_1(dynamicSpreadStrategy, 0.001, hedgingPositionRate);
+    MarketMaker marketMakerDynamicSpread_V3_2(dynamicSpreadStrategy, 0.01, hedgingPositionRate);
+    MarketMaker marketMakerDynamicSpread_V3_3(dynamicSpreadStrategy, 0.1, hedgingPositionRate);
+    MarketMaker marketMakerDynamicSpread_V3_4(dynamicSpreadStrategy, 1, hedgingPositionRate);
 
     ClientResponseModel clientResponse(1000, seed);
 
 
-    SimulationResult resultFixedSpread = MarketSimulator::RunSimulation(prices, orders, clientResponse, marketMakerFixedSpread, inventory, T);
-    SimulationResult resultDynamicSpread = MarketSimulator::RunSimulation(prices, orders, clientResponse, marketMakerDynamicSpread, inventory, T);
-    SimulationResult resultDynamicSpread_V3_1 = MarketSimulator::RunSimulation(prices, orders, clientResponse, marketMakerDynamicSpread_V3_1, inventory, T);
-    SimulationResult resultDynamicSpread_V3_2 = MarketSimulator::RunSimulation(prices, orders, clientResponse, marketMakerDynamicSpread_V3_2, inventory, T);
-    SimulationResult resultDynamicSpread_V3_3 = MarketSimulator::RunSimulation(prices, orders, clientResponse, marketMakerDynamicSpread_V3_3, inventory, T);
-    SimulationResult resultDynamicSpread_V3_4 = MarketSimulator::RunSimulation(prices, orders, clientResponse, marketMakerDynamicSpread_V3_4, inventory, T);
+    SimulationResult resultFixedSpread = MarketSimulator::RunSimulation(prices, orders, clientResponse, marketMakerFixedSpread, inventory, inventoryHedgingModel, T);
+    SimulationResult resultDynamicSpread = MarketSimulator::RunSimulation(prices, orders, clientResponse, marketMakerDynamicSpread, inventory, inventoryHedgingModel, T);
+    SimulationResult resultDynamicSpread_V3_1 = MarketSimulator::RunSimulation(prices, orders, clientResponse, marketMakerDynamicSpread_V3_1, inventory, inventoryHedgingModel, T);
+    SimulationResult resultDynamicSpread_V3_2 = MarketSimulator::RunSimulation(prices, orders, clientResponse, marketMakerDynamicSpread_V3_2, inventory, inventoryHedgingModel, T);
+    SimulationResult resultDynamicSpread_V3_3 = MarketSimulator::RunSimulation(prices, orders, clientResponse, marketMakerDynamicSpread_V3_3, inventory, inventoryHedgingModel, T);
+    SimulationResult resultDynamicSpread_V3_4 = MarketSimulator::RunSimulation(prices, orders, clientResponse, marketMakerDynamicSpread_V3_4, inventory, inventoryHedgingModel, T);
 
 
     std::cout << "Hello";

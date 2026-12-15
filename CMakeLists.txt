@@ -36,6 +36,8 @@ add_executable(FXMarketMakingSimulator
         include/simulation/SimulationResult.h
         include/execution/ClientResponseModel.h
         src/execution/ClientResponseModel.cpp
+        include/portfolio/InventoryHedgingModel.h
+        src/portfolio/InventoryHedgingModel.cpp
 )
 
 target_include_directories(FXMarketMakingSimulator
